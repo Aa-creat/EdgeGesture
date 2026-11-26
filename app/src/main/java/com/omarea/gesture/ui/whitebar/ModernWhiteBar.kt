@@ -12,7 +12,7 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
 import android.view.animation.OvershootInterpolator
-import com.omarea.gesture.AccessibilityServiceGesture
+import com.omarea.gesture.ModernGestureService
 import com.omarea.gesture.core.config.AppConfigRepository
 import com.omarea.gesture.core.config.WhiteBarConfig
 import com.omarea.gesture.core.dispatcher.ActionDispatcher
@@ -25,6 +25,7 @@ import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import java.lang.ref.WeakReference
 import kotlin.math.abs
 
 /**
@@ -32,7 +33,7 @@ import kotlin.math.abs
  * 负责悬浮窗挂载、触控检测（单击、长按、滑动）、线性马达反馈与动作分发
  */
 class ModernWhiteBar(
-    private val service: AccessibilityServiceGesture,
+    private val service: ModernGestureService,
     private val configRepository: AppConfigRepository,
     private val actionDispatcher: ActionDispatcher,
     private val hapticsManager: HapticsManager
@@ -80,6 +81,7 @@ class ModernWhiteBar(
     }
 
     init {
+        instanceRef = WeakReference(this)
         observeConfig()
     }
 
@@ -146,7 +148,6 @@ class ModernWhiteBar(
         val totalViewHeightPx = touchHeightPx
 
         if (barView == null) {
-            instance = this
             barView = ModernWhiteBarView(service).apply {
                 isHapticFeedbackEnabled = true
                 setOnTouchListener { v, event -> handleTouchEvent(v, event) }
@@ -209,8 +210,9 @@ class ModernWhiteBar(
     }
 
     companion object {
-        var instance: ModernWhiteBar? = null
-            private set
+        private var instanceRef: WeakReference<ModernWhiteBar>? = null
+        val instance: ModernWhiteBar?
+            get() = instanceRef?.get()
 
         fun requestHighlight() {
             instance?.barView?.showHighlight(3000L)
@@ -421,7 +423,8 @@ class ModernWhiteBar(
     }
 
     fun onDestroy() {
-        instance = null
+        instanceRef?.clear()
+        instanceRef = null
         isScreenOn = false
         configJob?.cancel()
         burnInJob?.cancel()

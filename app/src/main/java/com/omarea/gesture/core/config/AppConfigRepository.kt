@@ -57,8 +57,7 @@ data class WhiteBarConfig(
     val swipeRightAction: Action = Action.SwitchPreviousApp,
     val swipeUpAction: Action = Action.Home,
     val swipeUpHoldAction: Action = Action.Recents,
-    val hapticsEnabled: Boolean = true,
-    val shizukuEnabled: Boolean = false
+    val hapticsEnabled: Boolean = true
 )
 
 data class SideGestureConfig(
@@ -117,7 +116,6 @@ class AppConfigRepository(private val context: Context, scope: CoroutineScope = 
         private val KEY_WB_SWIPE_UP_HOLD = stringPreferencesKey("wb_swipe_up_hold_action")
 
         private val KEY_HAPTICS_ENABLED = booleanPreferencesKey("haptics_enabled")
-        private val KEY_SHIZUKU_ENABLED = booleanPreferencesKey("shizuku_enabled")
 
         private val KEY_WB_LANDSCAPE = booleanPreferencesKey("wb_landscape")
         private val KEY_WB_PORTRAIT = booleanPreferencesKey("wb_portrait")
@@ -218,8 +216,7 @@ class AppConfigRepository(private val context: Context, scope: CoroutineScope = 
             swipeRightAction = Action.fromString(pref[KEY_WB_SWIPE_RIGHT] ?: Action.toString(Action.SwitchPreviousApp)),
             swipeUpAction = Action.fromString(pref[KEY_WB_SWIPE_UP] ?: Action.toString(Action.Home)),
             swipeUpHoldAction = Action.fromString(pref[KEY_WB_SWIPE_UP_HOLD] ?: Action.toString(Action.Recents)),
-            hapticsEnabled = pref[KEY_HAPTICS_ENABLED] ?: true,
-            shizukuEnabled = pref[KEY_SHIZUKU_ENABLED] ?: false
+            hapticsEnabled = pref[KEY_HAPTICS_ENABLED] ?: true
         )
     }.stateIn(scope, SharingStarted.Eagerly, WhiteBarConfig())
 
@@ -329,10 +326,6 @@ class AppConfigRepository(private val context: Context, scope: CoroutineScope = 
 
     suspend fun updateHapticsEnabled(enabled: Boolean) {
         context.dataStore.edit { it[KEY_HAPTICS_ENABLED] = enabled }
-    }
-
-    suspend fun updateShizukuEnabled(enabled: Boolean) {
-        context.dataStore.edit { it[KEY_SHIZUKU_ENABLED] = enabled }
     }
 
     suspend fun updateSideLeftEnabled(enabled: Boolean) {

@@ -152,7 +152,7 @@ class ModernWhiteBarView @JvmOverloads constructor(
 
         // 1. 若处于高亮预览模式或设置测试模式，在屏幕实际位置绘制触控热区矩形边界及标注
         val density = context.resources.displayMetrics.density
-        if (isHighlighting || com.omarea.gesture.util.GlobalState.testMode) {
+        if (isHighlighting || com.omarea.gesture.core.state.AppRuntimeState.testMode) {
             hotAreaRect.set(0f, 0f, w, h)
             canvas.drawRect(hotAreaRect, highlightPaint)
             canvas.drawRect(hotAreaRect, highlightBorderPaint)

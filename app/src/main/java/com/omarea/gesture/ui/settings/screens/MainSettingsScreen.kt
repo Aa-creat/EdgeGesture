@@ -39,15 +39,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.omarea.gesture.R
 import com.omarea.gesture.core.config.AppConfigRepository
-import com.omarea.gesture.core.shizuku.ShizukuManager
 import com.omarea.gesture.util.ServiceStateHelper
 import com.omarea.gesture.util.ServiceStatus
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MainSettingsScreen(
-    configRepository: AppConfigRepository,
-    shizukuManager: ShizukuManager
+    configRepository: AppConfigRepository
 ) {
     val context = LocalContext.current
     var selectedTab by remember { mutableIntStateOf(0) }
@@ -158,7 +156,7 @@ fun MainSettingsScreen(
         ) {
             Box(modifier = Modifier.weight(1f)) {
                 when (selectedTab) {
-                    0 -> BasicSettingsScreen(configRepository, shizukuManager)
+                    0 -> BasicSettingsScreen(configRepository)
                     1 -> WhiteBarScreen(configRepository)
                     2 -> SideGestureScreen(configRepository)
                     3 -> OtherSettingsScreen(configRepository)

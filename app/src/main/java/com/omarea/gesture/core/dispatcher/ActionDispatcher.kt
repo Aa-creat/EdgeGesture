@@ -5,30 +5,21 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
-import android.os.Handler
-import android.os.Looper
 import android.widget.Toast
-import com.omarea.gesture.AccessibilityServiceGesture
+import com.omarea.gesture.ModernGestureService
 import com.omarea.gesture.core.config.AppConfigRepository
 import com.omarea.gesture.core.model.Action
-import com.omarea.gesture.core.shizuku.ShizukuManager
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 
 /**
  * 动作调度分发中枢
- * 负责将手势触发的 Action 路由至无障碍全局操作、应用启动或 Shizuku 特权执行
+ * 负责将手势触发的 Action 路由至无障碍全局操作或应用启动
  */
 class ActionDispatcher @JvmOverloads constructor(
     private val context: Context,
-    private val configRepository: AppConfigRepository = AppConfigRepository.getInstance(context),
-    private val shizukuManager: ShizukuManager = ShizukuManager.getInstance(context)
+    private val configRepository: AppConfigRepository = AppConfigRepository.getInstance(context)
 ) {
-    private val mainScope = CoroutineScope(Dispatchers.Main)
-    private val handler = Handler(Looper.getMainLooper())
 
-    fun dispatch(action: Action, accessibilityService: AccessibilityServiceGesture? = null) {
+    fun dispatch(action: Action, accessibilityService: ModernGestureService? = null) {
         when (action) {
             is Action.None -> {
                 // 无操作
@@ -78,7 +69,7 @@ class ActionDispatcher @JvmOverloads constructor(
         }
     }
 
-    private fun performGlobalAction(service: AccessibilityServiceGesture?, globalActionId: Int) {
+    private fun performGlobalAction(service: ModernGestureService?, globalActionId: Int) {
         if (service != null) {
             service.performGlobalAction(globalActionId)
         } else {
@@ -86,23 +77,11 @@ class ActionDispatcher @JvmOverloads constructor(
         }
     }
 
-    private fun launchApp(packageName: String, activityName: String?, service: AccessibilityServiceGesture?) {
-        // 如果开启了 Shizuku 模式且已授权，尝试特权启动以绕过后台启动限制
-        if (configRepository.whiteBarConfig.value.shizukuEnabled && shizukuManager.isAvailable()) {
-            mainScope.launch {
-                val result = shizukuManager.launchAppPrivileged(packageName, activityName)
-                if (result.isFailure) {
-                    // 特权启动失败时回退到标准启动
-                    standardLaunchApp(packageName, activityName, service)
-                }
-            }
-            return
-        }
-
+    private fun launchApp(packageName: String, activityName: String?, service: ModernGestureService?) {
         standardLaunchApp(packageName, activityName, service)
     }
 
-    private fun standardLaunchApp(packageName: String, activityName: String?, service: AccessibilityServiceGesture?) {
+    private fun standardLaunchApp(packageName: String, activityName: String?, service: ModernGestureService?) {
         try {
             val pm: PackageManager = context.packageManager
             val intent: Intent? = if (!activityName.isNullOrBlank()) {
@@ -136,7 +115,7 @@ class ActionDispatcher @JvmOverloads constructor(
         }
     }
 
-    private fun switchPreviousApp(service: AccessibilityServiceGesture?) {
+    private fun switchPreviousApp(service: ModernGestureService?) {
         val prevPkg = service?.recents?.movePrevious()
         if (prevPkg != null) {
             if (prevPkg == Intent.CATEGORY_HOME) {
@@ -151,19 +130,6 @@ class ActionDispatcher @JvmOverloads constructor(
     }
 
     private fun runShellCommand(command: String) {
-        if (shizukuManager.isAvailable()) {
-            mainScope.launch {
-                val result = shizukuManager.executeShell(command)
-                result.onSuccess { output ->
-                    if (output.isNotBlank()) {
-                        Toast.makeText(context, output.take(100), Toast.LENGTH_SHORT).show()
-                    }
-                }.onFailure { error ->
-                    Toast.makeText(context, "执行失败: ${error.message}", Toast.LENGTH_SHORT).show()
-                }
-            }
-        } else {
-            Toast.makeText(context, "需要激活并授权 Shizuku 才能执行特权 Shell 指令", Toast.LENGTH_SHORT).show()
-        }
+        Toast.makeText(context, "出于安全考虑，已移除 Shell 脚本执行功能", Toast.LENGTH_SHORT).show()
     }
 }

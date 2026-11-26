@@ -45,8 +45,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.omarea.gesture.core.config.AppConfigRepository
-import com.omarea.gesture.core.shizuku.ShizukuManager
-import com.omarea.gesture.core.shizuku.ShizukuStatus
 import com.omarea.gesture.util.ServiceStateHelper
 import com.omarea.gesture.util.ServiceStatus
 import kotlinx.coroutines.launch
@@ -54,13 +52,11 @@ import kotlin.math.roundToInt
 
 @Composable
 fun BasicSettingsScreen(
-    configRepository: AppConfigRepository,
-    shizukuManager: ShizukuManager
+    configRepository: AppConfigRepository
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val basicConfig by configRepository.basicConfig.collectAsState()
-    val shizukuStatus by shizukuManager.status.collectAsState()
 
     val powerManager = remember { context.getSystemService(Context.POWER_SERVICE) as PowerManager }
     var serviceStatus by remember { mutableStateOf(ServiceStateHelper.getServiceStatus(context)) }
@@ -140,43 +136,23 @@ fun BasicSettingsScreen(
                     }
                 }
 
-                // 若处于 CRASHED 异常断开状态，或有 Shizuku 授权，展示一键自愈修复按钮
+                // 若处于 CRASHED 异常断开状态或未启用，展示前往无障碍设置按钮
                 if (serviceStatus != ServiceStatus.RUNNING) {
                     Spacer(modifier = Modifier.height(12.dp))
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        if (shizukuStatus is ShizukuStatus.Authorized) {
-                            Button(
-                                onClick = {
-                                    scope.launch {
-                                        val res = shizukuManager.restartAccessibilityService()
-                                        if (res.isSuccess) {
-                                            serviceStatus = ServiceStateHelper.getServiceStatus(context)
-                                            isIgnoringBattery = powerManager.isIgnoringBatteryOptimizations(context.packageName)
-                                            Toast.makeText(context, "已通过 Shizuku 成功重启手势服务！", Toast.LENGTH_SHORT).show()
-                                        } else {
-                                            Toast.makeText(context, "自愈失败: ${res.exceptionOrNull()?.message}", Toast.LENGTH_LONG).show()
-                                        }
-                                    }
-                                },
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                Text("⚡ 一键自愈重启服务")
-                            }
-                        } else {
-                            OutlinedButton(
-                                onClick = {
-                                    val intent = Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).apply {
-                                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                                    }
-                                    context.startActivity(intent)
-                                },
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                Text("前往无障碍设置重新开启")
-                            }
+                        OutlinedButton(
+                            onClick = {
+                                val intent = Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).apply {
+                                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                }
+                                context.startActivity(intent)
+                            },
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text("前往无障碍设置重新开启")
                         }
                     }
                 }
@@ -240,21 +216,6 @@ fun BasicSettingsScreen(
                             modifier = Modifier.weight(1f)
                         ) {
                             Text("申请加入电池白名单")
-                        }
-
-                        if (shizukuStatus is ShizukuStatus.Authorized) {
-                            Spacer(modifier = Modifier.width(8.dp))
-                            OutlinedButton(
-                                onClick = {
-                                    scope.launch {
-                                        shizukuManager.grantKeepAlivePermissions()
-                                        isIgnoringBattery = powerManager.isIgnoringBatteryOptimizations(context.packageName)
-                                        Toast.makeText(context, "已通过特权写入后台防杀白名单", Toast.LENGTH_SHORT).show()
-                                    }
-                                }
-                            ) {
-                                Text("⚡ 特权加入")
-                            }
                         }
                     }
                 }
@@ -368,57 +329,6 @@ fun BasicSettingsScreen(
                         },
                         valueRange = 0f..100f
                     )
-                }
-            }
-        }
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        // 5. 扩展模式 (Shizuku) 卡片
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = MaterialTheme.shapes.large,
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)
-        ) {
-            Column(modifier = Modifier.padding(16.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = "扩展模式 (Shizuku)",
-                        style = MaterialTheme.typography.titleMedium,
-                        modifier = Modifier.weight(1f)
-                    )
-                    Text(
-                        text = when (shizukuStatus) {
-                            is ShizukuStatus.Authorized -> "已授权"
-                            is ShizukuStatus.Unauthorized -> "未授权"
-                            is ShizukuStatus.NotRunning -> "未运行"
-                            is ShizukuStatus.NotInstalled -> "未安装"
-                        },
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = if (shizukuStatus is ShizukuStatus.Authorized)
-                            MaterialTheme.colorScheme.primary
-                        else
-                            MaterialTheme.colorScheme.error
-                    )
-                }
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    text = "通过 Shizuku 免 Root 获得高级系统权限，支持一键重启自愈无障碍服务、后台防杀配置与极速启动应用。",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
-                )
-
-                if (shizukuStatus !is ShizukuStatus.Authorized) {
-                    Spacer(modifier = Modifier.height(12.dp))
-                    Button(
-                        onClick = { shizukuManager.requestPermission() },
-                        modifier = Modifier.align(Alignment.End)
-                    ) {
-                        Text("申请 Shizuku 授权")
-                    }
                 }
             }
         }

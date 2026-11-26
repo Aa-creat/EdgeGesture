@@ -12,7 +12,7 @@ import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
-import com.omarea.gesture.AccessibilityServiceGesture
+import com.omarea.gesture.ModernGestureService
 import com.omarea.gesture.core.config.AppConfigRepository
 import com.omarea.gesture.core.config.SideGestureConfig
 import com.omarea.gesture.core.dispatcher.ActionDispatcher
@@ -23,6 +23,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
+import java.lang.ref.WeakReference
 import kotlin.math.abs
 
 /**
@@ -30,7 +31,7 @@ import kotlin.math.abs
  * 负责屏幕左侧、右侧触控条挂载、手势捕获（内滑返回、内滑悬停切换应用）、触感反馈及 Android 10+ 手势排除区域适配
  */
 class ModernSideGestureBar(
-    private val service: AccessibilityServiceGesture,
+    private val service: ModernGestureService,
     private val configRepository: AppConfigRepository,
     private val actionDispatcher: ActionDispatcher,
     private val hapticsManager: HapticsManager
@@ -48,12 +49,13 @@ class ModernSideGestureBar(
     private val slideDistanceThresholdDp = 30f
 
     companion object {
-        var instance: ModernSideGestureBar? = null
-            private set
+        private var instanceRef: WeakReference<ModernSideGestureBar>? = null
+        val instance: ModernSideGestureBar?
+            get() = instanceRef?.get()
     }
 
     init {
-        instance = this
+        instanceRef = WeakReference(this)
         observeConfig()
     }
 
@@ -162,7 +164,7 @@ class ModernSideGestureBar(
             this.y = 0
         }
 
-        val highlightColor = if (com.omarea.gesture.util.GlobalState.testMode) 0x80E1CBFF.toInt() else Color.TRANSPARENT
+        val highlightColor = if (com.omarea.gesture.core.state.AppRuntimeState.testMode) 0x80E1CBFF.toInt() else Color.TRANSPARENT
         if (existingView == null) {
             val newView = View(service).apply {
                 isHapticFeedbackEnabled = true
@@ -343,7 +345,7 @@ class ModernSideGestureBar(
             this.y = 0
         }
 
-        val highlightColor = if (com.omarea.gesture.util.GlobalState.testMode) 0x80E1CBFF.toInt() else Color.TRANSPARENT
+        val highlightColor = if (com.omarea.gesture.core.state.AppRuntimeState.testMode) 0x80E1CBFF.toInt() else Color.TRANSPARENT
         if (bottomView == null) {
             val newView = View(service).apply {
                 isHapticFeedbackEnabled = true
@@ -473,7 +475,7 @@ class ModernSideGestureBar(
     }
 
     fun refreshTestMode() {
-        val highlightColor = if (com.omarea.gesture.util.GlobalState.testMode) 0x80E1CBFF.toInt() else Color.TRANSPARENT
+        val highlightColor = if (com.omarea.gesture.core.state.AppRuntimeState.testMode) 0x80E1CBFF.toInt() else Color.TRANSPARENT
         handler.post {
             leftView?.setBackgroundColor(highlightColor)
             rightView?.setBackgroundColor(highlightColor)
@@ -482,7 +484,8 @@ class ModernSideGestureBar(
     }
 
     fun onDestroy() {
-        instance = null
+        instanceRef?.clear()
+        instanceRef = null
         configJob?.cancel()
         removeSideBar(isLeft = true)
         removeSideBar(isLeft = false)
