@@ -14,8 +14,8 @@ android {
         applicationId = "com.omarea.gesture.modern"
         minSdk = 26
         targetSdk = 36
-        versionCode = 20261113
-        versionName = "2026.11.13"
+        versionCode = 20261128
+        versionName = "2026.11.28"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
