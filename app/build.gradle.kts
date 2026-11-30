@@ -14,8 +14,8 @@ android {
         applicationId = "com.omarea.gesture.modern"
         minSdk = 26
         targetSdk = 36
-        versionCode = 20261128
-        versionName = "2026.11.28"
+        versionCode = 20261130
+        versionName = "2026.11.30"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -48,8 +48,10 @@ android {
                 storePassword = storePass
                 keyAlias = keyAl
                 keyPassword = keyPass
-                enableV1Signing = true
-                enableV2Signing = true
+                enableV1Signing = false   // APK Signature Scheme v1 (JAR signing) — not needed for minSdk 26+
+                enableV2Signing = true    // APK Signature Scheme v2
+                enableV3Signing = true    // APK Signature Scheme v3 (key rotation support, Android 9+)
+                enableV4Signing = true    // APK Signature Scheme v4 (incremental updates, Android 11+)
             }
         }
     }
